@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root"
+(cd backend && ./mvnw -q verify)
+python3 checks/api.py
+./scripts/kafka install
+python3 checks/kafka_delivery.py
+(cd frontend && npm ci && npm run build && npm test)

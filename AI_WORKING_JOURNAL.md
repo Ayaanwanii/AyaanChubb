@@ -19,3 +19,10 @@ The assistant kept the decision and pending event in the same transaction. A rea
 
 ## Shared Angular workspace
 The assistant wired one Angular app to the real API and used separate browser sessions for a claimant and an officer. The production build succeeded. The browser run observed a new claim through polling, a reserve change, an information request and reply, a settlement and its delivered Kafka notice. It also exercised rejection and checked the queue on a narrow screen. Both sessions completed without a page exception.
+
+## Handoff and release check
+The candidate asked to continue the build and push only tested changes. The assistant added a repeatable motor-claim fixture and a single check command. The first clean run revealed a slow Kafka archive download, so the installer now tries the Apache distribution mirror first and falls back to the archive. The clean rerun verified the pinned SHA-512 digest.
+
+From a fresh copy of the staged files, Maven verification, four HTTP scenarios, Kafka outage/replay, the Angular production build and the two-session Chrome walkthrough all passed. A separate rehearsal started the services with the README commands, checked both health URLs and confirmed two fixture runs reused one open case. npm reported ten moderate advisories in development tooling and zero production advisories. No public app deployment was performed.
+
+Timing evidence (Kuala Lumpur, 1 Dec 2026): the local build began around 15:49 and the initial browser check completed around 16:04. The final handoff resumed in a later session and was checked around 23:00. These observations exclude the intervening break and are not a complete candidate time log.

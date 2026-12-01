@@ -170,5 +170,16 @@ class ClaimsTest(unittest.TestCase):
         self.assertEqual(assessed['open']-1,final['open'])
         self.alex.expect(403,'GET','/staff/dashboard')
 
+    def test_seed_motor_review(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('seed_demo', ROOT/'scripts/seed_demo.py')
+        demo = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(demo)
+        ref = demo.seed(self.server.base)
+        self.assertEqual(ref,demo.seed(self.server.base))
+        matches = [c for c in self.mira.expect(200,'GET','/staff/claims') if c['reference']==ref]
+        self.assertEqual(1,len(matches))
+        self.assertEqual(('IN_REVIEW','mira','SGD'),(matches[0]['status'],matches[0]['assignee'],matches[0]['currency']))
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
