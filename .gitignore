@@ -1,0 +1,14 @@
+ASSIGNMENT_BLUEPRINT.md
+IMPLEMENTATION_PLAN.md
+.local/
+data/
+*.mv.db
+*.trace.db
+target/
+node_modules/
+dist/
+.angular/
+.DS_Store
+playwright-report/
+test-results/
+__pycache__/
