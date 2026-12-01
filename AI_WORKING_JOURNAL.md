@@ -16,3 +16,6 @@ The assistant used database aggregates for a single shared team. The dashboard t
 
 ## Kafka delivery
 The assistant kept the decision and pending event in the same transaction. A real broker test stopped publication, confirmed immediate owner access to the decision, started Kafka, replayed the same event and observed both offsets consumed. The first inspection used the wrong H2 test credentials. After correcting the test configuration, the database contained exactly one notice. Maven verification and all HTTP scenarios passed as well.
+
+## Shared Angular workspace
+The assistant wired one Angular app to the real API and used separate browser sessions for a claimant and an officer. The production build succeeded. The browser run observed a new claim through polling, a reserve change, an information request and reply, a settlement and its delivered Kafka notice. It also exercised rejection and checked the queue on a narrow screen. Both sessions completed without a page exception.

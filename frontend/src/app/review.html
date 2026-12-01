@@ -1,0 +1,166 @@
+<a class="back" routerLink="/desk">← {{ staff ? 'Team workspace' : 'My claims' }}</a>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (!d() && loading()) {
+  <p role="status">Loading claim…</p>
+}
+@if (d(); as detail) {
+  <div class="pagehead">
+    <div>
+      <span class="eyebrow">{{ detail.claim.kind === 'MOTOR' ? 'Motor' : 'Property' }} claim</span>
+      <h1>{{ detail.claim.reference }}</h1>
+    </div>
+    <div class="head-actions">
+      <span class="pill" [attr.data-state]="detail.claim.status">{{
+        labels[detail.claim.status]
+      }}</span
+      ><button class="quiet" [disabled]="busy() || loading()" (click)="refresh()">Refresh</button>
+    </div>
+  </div>
+  <div class="columns detail">
+    <div class="stack">
+      <section class="panel padded">
+        <h2>Incident details</h2>
+        <p class="description">{{ detail.description }}</p>
+        <dl>
+          <div>
+            <dt>Claimant</dt>
+            <dd>{{ names[detail.claim.claimant] }}</dd>
+          </div>
+          <div>
+            <dt>Incident date</dt>
+            <dd>{{ day(detail.incidentDate) }}</dd>
+          </div>
+          <div>
+            <dt>Market</dt>
+            <dd>{{ markets[detail.claim.market] }}</dd>
+          </div>
+          <div>
+            <dt>Claimed amount</dt>
+            <dd>{{ money(detail.claim.amount, detail.claim.currency) }}</dd>
+          </div>
+          <div>
+            <dt>Assigned officer</dt>
+            <dd>{{ detail.claim.assignee ? names[detail.claim.assignee] : 'Unassigned' }}</dd>
+          </div>
+          @if (staff) {
+            <div>
+              <dt>Reserve</dt>
+              <dd>
+                {{
+                  detail.reserve === null
+                    ? 'Awaiting estimate'
+                    : money(detail.reserve, detail.claim.currency)
+                }}
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+      @if (detail.reason) {
+        <section class="panel padded">
+          <h2>Decision</h2>
+          <p>{{ detail.reason }}</p>
+          @if (detail.settlement !== null) {
+            <p>
+              Settlement <b>{{ money(detail.settlement, detail.claim.currency) }}</b>
+            </p>
+          }
+          <p class="caption">
+            {{ detail.notified ? 'Decision notice delivered' : 'Decision notice pending delivery' }}
+          </p>
+        </section>
+      }
+      <section class="panel padded">
+        <h2>Claim timeline</h2>
+        <ol class="timeline">
+          @for (e of detail.timeline; track $index) {
+            <li>
+              <strong>{{ e.detail }}</strong
+              ><small>{{ names[e.actor] }} · {{ day(e.occurredAt) }}</small>
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+    <aside class="stack">
+      @if (staff && detail.claim.status === 'SUBMITTED') {
+        <section class="panel padded">
+          <h2>Review this claim</h2>
+          <p>Take ownership to assess the incident and contact the claimant.</p>
+          <button class="primary" [disabled]="busy()" (click)="act('pickup')">Take claim</button>
+        </section>
+      }
+      @if (staff && detail.claim.assignee === user.name && detail.claim.status === 'IN_REVIEW') {
+        <form class="panel padded" (ngSubmit)="act('assessment')">
+          <h2>Assessment</h2>
+          <label
+            >Estimated reserve ({{ detail.claim.currency }})<input
+              required
+              type="number"
+              min="0"
+              step="0.01"
+              name="reserve"
+              [(ngModel)]="reserve" /></label
+          ><button class="quiet" [disabled]="busy()">Save estimate</button>
+        </form>
+        <form class="panel padded" (ngSubmit)="act('questions')">
+          <h2>Request information</h2>
+          <label
+            >Question for claimant<textarea
+              required
+              maxlength="1000"
+              name="question"
+              [(ngModel)]="question"
+            ></textarea></label
+          ><button class="quiet" [disabled]="busy()">Send question</button>
+        </form>
+        <form class="panel padded" (ngSubmit)="act('decision')">
+          <h2>Record decision</h2>
+          <label
+            >Outcome<select name="outcome" [(ngModel)]="outcome">
+              <option value="SETTLED">Settle claim</option>
+              <option value="REJECTED">Reject claim</option>
+            </select></label
+          >
+          @if (outcome === 'SETTLED') {
+            <label
+              >Settlement amount ({{ detail.claim.currency }})<input
+                required
+                type="number"
+                min=".01"
+                step=".01"
+                name="settlement"
+                [(ngModel)]="settlement"
+            /></label>
+          }
+          <label
+            >Reason for claimant<textarea
+              required
+              maxlength="1000"
+              name="reason"
+              [(ngModel)]="reason"
+            ></textarea>
+          </label>
+          <p class="muted">Recording a decision closes this claim.</p>
+          <button class="primary" [disabled]="busy()">Record decision</button>
+        </form>
+      }
+      @if (!staff && detail.claim.status === 'AWAITING_INFORMATION') {
+        <form class="panel padded" (ngSubmit)="act('reply')">
+          <h2>Information requested</h2>
+          <p>{{ detail.timeline[detail.timeline.length - 1].detail }}</p>
+          <label
+            >Your response<textarea
+              required
+              name="reply"
+              maxlength="1000"
+              [(ngModel)]="reply"
+            ></textarea></label
+          ><button class="primary" [disabled]="busy()">Send response</button>
+        </form>
+      }
+    </aside>
+  </div>
+}

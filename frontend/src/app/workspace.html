@@ -1,0 +1,127 @@
+<section class="pagehead">
+  <div>
+    <div class="rule"></div>
+    <h1>{{ staff ? 'Team workspace' : 'My claims' }}</h1>
+  </div>
+  @if (staff) {
+    <button class="quiet" (click)="load()">Refresh</button>
+  } @else {
+    <a class="primary" routerLink="/report">Report an incident <span aria-hidden="true">↗</span></a>
+  }
+</section>
+@if (error()) {
+  <p role="alert" class="error">{{ error() }} <button (click)="load()">Try again</button></p>
+}
+@if (loading()) {
+  <p role="status">Loading claims…</p>
+}
+@if (totals(); as m) {
+  <div class="stats">
+    <div>
+      <small>Open claims</small><strong>{{ m.open }}</strong>
+    </div>
+    <div>
+      <small>Unassigned</small><strong>{{ m.unassigned }}</strong>
+    </div>
+    <div>
+      <small>Settled · 7 days</small><strong>{{ m.settled }}</strong>
+    </div>
+    <div>
+      <small>Rejected · 7 days</small><strong>{{ m.rejected }}</strong>
+    </div>
+  </div>
+}
+<section class="panel">
+  <div class="panel-head">
+    <h2>{{ staff ? 'Claims queue' : 'Claim history' }}</h2>
+    @if (staff) {
+      <div class="tabs" aria-label="Queue filter">
+        @for (f of ['Open', 'Mine', 'All']; track f) {
+          <button
+            [class.selected]="filter() === f"
+            [attr.aria-pressed]="filter() === f"
+            (click)="filter.set(f)"
+          >
+            {{ f }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+  @if (shown().length) {
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Claim</th>
+            <th>Market</th>
+            <th>Status</th>
+            <th>{{ staff ? 'Assigned to' : 'Reported' }}</th>
+            <th>{{ staff ? 'Age' : 'Amount' }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of shown(); track c.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/claims', c.id]">{{ c.reference }}</a
+                ><small>{{ c.kind === 'MOTOR' ? 'Motor' : 'Property' }}</small>
+              </td>
+              <td>{{ marketNames[c.market] }}</td>
+              <td>
+                <span class="pill" [attr.data-state]="c.status">{{ labels[c.status] }}</span>
+              </td>
+              <td>
+                {{ staff ? (c.assignee ? names[c.assignee] : 'Unassigned') : day(c.createdAt) }}
+              </td>
+              <td>{{ staff ? age(c.createdAt) + 'd' : money(c.amount, c.currency) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (!loading() && !error()) {
+    <div class="empty">
+      <h3>{{ staff ? 'No claims in this queue' : 'No claims yet' }}</h3>
+      <p>
+        {{
+          staff
+            ? 'Choose another queue view to see other claims.'
+            : 'Report an incident to start tracking your first claim.'
+        }}
+      </p>
+    </div>
+  }
+</section>
+@if (totals(); as m) {
+  <div class="columns">
+    <section class="panel">
+      <div class="panel-head"><h2>Open exposure</h2></div>
+      <p class="caption">Officer estimates by market and currency</p>
+      @for (row of m.exposure; track row.market) {
+        <div class="line">
+          <span
+            >{{ marketNames[row.market]
+            }}<small>{{ row.unestimated }} awaiting estimate</small></span
+          ><b>{{ money(row.reserve, row.currency) }}</b>
+        </div>
+      } @empty {
+        <p class="caption">No open claims.</p>
+      }
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Team workload</h2></div>
+      @for (person of ['mira', 'lee']; track person) {
+        <div class="line">
+          <span>{{ names[person] }}</span
+          ><b>{{ m.byOfficer[person] }} open</b>
+        </div>
+      }
+      <p class="caption">
+        {{ m.byStatus['IN_REVIEW'] }} in review · {{ m.byStatus['AWAITING_INFORMATION'] }} awaiting
+        information
+      </p>
+    </section>
+  </div>
+  <p class="foot">Updated {{ time(m.asOf) }} · Refreshes every 10 seconds</p>
+}
