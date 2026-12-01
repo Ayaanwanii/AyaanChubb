@@ -14,3 +14,6 @@ create table if not exists decision_event (
  id uuid primary key, claim_id uuid not null unique references claim(id), claim_version bigint not null,
  outcome varchar(24) not null, occurred_at timestamp with time zone not null, sent boolean default false not null
 );
+create table if not exists claim_notice (
+ id uuid primary key references decision_event(id), claim_id uuid not null unique references claim(id)
+);

@@ -22,7 +22,8 @@ def free_port():
         return sock.getsockname()[1]
 
 class Server:
-    def __init__(self):
+    def __init__(self, broker=None):
+        self.broker = broker
         self.directory = tempfile.TemporaryDirectory()
         self.port = free_port()
         self.base = f'http://127.0.0.1:{self.port}/api'
@@ -30,7 +31,9 @@ class Server:
 
     def start(self):
         self.process = subprocess.Popen(['java', '-jar', str(JAR), f'--server.port={self.port}',
-            '--desk.kafka.enabled=false'], cwd=self.directory.name, stdout=self.log, stderr=subprocess.STDOUT)
+            '--spring.datasource.username=tester','--spring.datasource.password=local-check',
+            f'--desk.kafka.enabled={str(bool(self.broker)).lower()}',
+            f'--spring.kafka.bootstrap-servers={self.broker or "127.0.0.1:9092"}'], cwd=self.directory.name, stdout=self.log, stderr=subprocess.STDOUT)
         for _ in range(120):
             try:
                 if build_opener().open(self.base + '/health', timeout=1).status == 200:

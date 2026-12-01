@@ -13,3 +13,6 @@ The API walkthrough uncovered a queue failure caused by reading fields directly 
 
 ## Team reporting
 The assistant used database aggregates for a single shared team. The dashboard test created MYR and SGD claims, counted the missing SGD estimate, then closed the MYR claim for 1,600 after a 2,000 reserve. Only the MYR exposure fell, officer workload fell and the seven-day settled count rose. All three HTTP scenarios and Maven verification passed.
+
+## Kafka delivery
+The assistant kept the decision and pending event in the same transaction. A real broker test stopped publication, confirmed immediate owner access to the decision, started Kafka, replayed the same event and observed both offsets consumed. The first inspection used the wrong H2 test credentials. After correcting the test configuration, the database contained exactly one notice. Maven verification and all HTTP scenarios passed as well.

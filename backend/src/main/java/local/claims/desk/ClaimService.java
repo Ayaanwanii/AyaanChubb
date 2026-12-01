@@ -23,7 +23,10 @@ class ClaimService {
                   UUID questionId, String reason, BigDecimal settlement, List<Entry> timeline, boolean notified) {}
     private final ClaimStore claims;
     private final Entries entries;
-    ClaimService(ClaimStore claims, Entries entries) { this.claims=claims; this.entries=entries; }
+    private final org.springframework.jdbc.core.JdbcTemplate db;
+    ClaimService(ClaimStore claims, Entries entries, org.springframework.jdbc.core.JdbcTemplate db) {
+        this.claims=claims; this.entries=entries; this.db=db;
+    }
 
     Detail submit(String owner, Intake input) {
         var currency = MARKETS.get(input.market());
@@ -63,7 +66,8 @@ class ClaimService {
         var history=entries.findByClaimIdOrderByPositionAsc(c.id).stream()
             .map(e->new Entry(e.action,e.actor,e.detail,e.occurredAt,e.questionId)).toList();
         return new Detail(summary(c),c.description,c.incidentDate,staff ? c.reserve : null,
-            c.questionId,c.reason,c.settlement,history,false);
+            c.questionId,c.reason,c.settlement,history,c.closedAt!=null && Boolean.TRUE.equals(db.queryForObject(
+                "select exists(select 1 from claim_notice where claim_id=?)",Boolean.class,c.id)));
     }
 
     void append(Claim c,String actor,String action,String detail,UUID question) {
