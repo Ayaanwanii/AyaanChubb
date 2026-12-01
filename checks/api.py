@@ -141,5 +141,31 @@ class ClaimsTest(unittest.TestCase):
         officer.expect(200,'POST',path+'/decision',dict(version=1,outcome='REJECTED',reason='Outside cover'))
         self.assertEqual('Outside cover',self.sam.expect(200,'GET','/claims/'+second['id'])['reason'])
 
+    def test_dashboard(self):
+        def dashboard():
+            return self.mira.expect(200,'GET','/staff/dashboard')
+        def submit(market):
+            return self.alex.expect(201,'POST','/claims',dict(self.form,market=market))['claim']['id']
+        def exposure(view):
+            return {r['currency']:(r['reserve'],r['unestimated']) for r in view['exposure']}
+        base = dashboard()
+        claim, second = submit('MY'), submit('SG')
+        path, sg = '/staff/claims/'+claim, '/staff/claims/'+second
+        self.assertEqual(base['unassigned']+2, dashboard()['unassigned'])
+        self.mira.expect(200,'POST',path+'/pickup',{'version':0})
+        self.lee.expect(200,'POST',sg+'/pickup',{'version':0})
+        self.mira.expect(200,'PUT',path+'/assessment',{'version':1,'reserve':2000})
+        assessed = dashboard()
+        self.assertEqual((2000,0),exposure(assessed)['MYR'])
+        self.assertEqual((0,1),exposure(assessed)['SGD'])
+        self.assertEqual(base['byOfficer']['mira']+1,assessed['byOfficer']['mira'])
+        self.mira.expect(200,'POST',path+'/decision',dict(version=2,outcome='SETTLED',settlement=1600,reason='Approved'))
+        final = dashboard()
+        self.assertNotIn('MYR',exposure(final))
+        self.assertEqual(exposure(assessed)['SGD'],exposure(final)['SGD'])
+        self.assertEqual(base['settled']+1,final['settled'])
+        self.assertEqual(assessed['open']-1,final['open'])
+        self.alex.expect(403,'GET','/staff/dashboard')
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

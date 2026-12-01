@@ -10,3 +10,6 @@ The assistant implemented owner-scoped submission and reads. The first HTTP acce
 
 ## Officer lifecycle
 The API walkthrough uncovered a queue failure caused by reading fields directly from a transaction proxy. The assistant moved repository access behind service methods and reran both suites against the packaged server. Concurrent pickups yielded one success and one conflict. Owner-only replies, stale commands, reserve redaction, settlement, rejection and immutable decisions passed.
+
+## Team reporting
+The assistant used database aggregates for a single shared team. The dashboard test created MYR and SGD claims, counted the missing SGD estimate, then closed the MYR claim for 1,600 after a 2,000 reserve. Only the MYR exposure fell, officer workload fell and the seven-day settled count rose. All three HTTP scenarios and Maven verification passed.
