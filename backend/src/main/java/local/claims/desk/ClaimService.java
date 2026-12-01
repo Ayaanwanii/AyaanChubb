@@ -21,8 +21,8 @@ class ClaimService {
     record Entry(String action, String actor, String detail, Instant occurredAt, UUID questionId) {}
     record Detail(Summary claim, String description, LocalDate incidentDate, BigDecimal reserve,
                   UUID questionId, String reason, BigDecimal settlement, List<Entry> timeline, boolean notified) {}
-    final ClaimStore claims;
-    final Entries entries;
+    private final ClaimStore claims;
+    private final Entries entries;
     ClaimService(ClaimStore claims, Entries entries) { this.claims=claims; this.entries=entries; }
 
     Detail submit(String owner, Intake input) {
@@ -46,6 +46,13 @@ class ClaimService {
         if (!staff && !c.claimant.equals(user)) throw missing();
         return detail(c,staff);
     }
+
+    List<Summary> queue() {
+        return claims.findAllByOrderByCreatedAtAsc().stream().map(this::summary).toList();
+    }
+
+    Claim lock(UUID id) { return claims.forUpdate(id).orElseThrow(ClaimService::missing); }
+    void flush() { claims.flush(); }
 
     Summary summary(Claim c) {
         return new Summary(c.id,"CD-"+c.id.toString().substring(0,8).toUpperCase(Locale.ROOT),

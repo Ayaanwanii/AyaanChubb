@@ -111,5 +111,35 @@ class ClaimsTest(unittest.TestCase):
         self.assertEqual(claim,detail['claim'])
         self.assertEqual(1,len(detail['timeline']))
 
+    def test_workflow(self):
+        claim = self.alex.expect(201,'POST','/claims',self.form)['claim']
+        path = '/staff/claims/' + claim['id']
+        self.assertIn(claim['id'], [c['id'] for c in self.mira.expect(200,'GET','/staff/claims')])
+        def pickup(client):
+            return client.call('POST',path+'/pickup',{'version':0})[0]
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:
+            results = list(pool.map(pickup, [self.mira,self.lee]))
+        self.assertEqual([200,409], sorted(results))
+        officer, other = (self.mira,self.lee) if results[0] == 200 else (self.lee,self.mira)
+        other.expect(403,'PUT',path+'/assessment',{'version':1,'reserve':2000})
+        officer.expect(200,'PUT',path+'/assessment',{'version':1,'reserve':2000})
+        question = officer.expect(200,'POST',path+'/questions',{'version':2,'text':'Which room?'})
+        reply = f"/claims/{claim['id']}/questions/{question['questionId']}/reply"
+        self.sam.expect(404,'POST',reply,{'version':3,'text':'Kitchen'})
+        officer.expect(409,'POST',path+'/decision',dict(version=3,outcome='REJECTED',reason='Pending'))
+        self.alex.expect(200,'POST',reply,{'version':3,'text':'Kitchen'})
+        self.alex.expect(409,'POST',reply,{'version':3,'text':'Duplicate'})
+        decision = dict(version=4,outcome='SETTLED',reason='Repairs approved',settlement=1600)
+        officer.expect(200,'POST',path+'/decision',decision)
+        officer.expect(409,'POST',path+'/decision',decision)
+        detail = self.alex.expect(200,'GET','/claims/'+claim['id'])
+        self.assertEqual(('SETTLED',1600,None,6), (detail['claim']['status'],detail['settlement'],detail['reserve'],len(detail['timeline'])))
+        second = self.sam.expect(201,'POST','/claims',dict(self.form,kind='MOTOR',market='SG'))['claim']
+        path = '/staff/claims/' + second['id']
+        officer.expect(200,'POST',path+'/pickup',{'version':0})
+        officer.expect(400,'POST',path+'/decision',dict(version=1,outcome='SETTLED',reason='Missing amount'))
+        officer.expect(200,'POST',path+'/decision',dict(version=1,outcome='REJECTED',reason='Outside cover'))
+        self.assertEqual('Outside cover',self.sam.expect(200,'GET','/claims/'+second['id'])['reason'])
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

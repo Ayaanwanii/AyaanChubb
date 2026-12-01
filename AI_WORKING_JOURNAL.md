@@ -7,3 +7,6 @@ The candidate asked for the brief to be analyzed, a phased build plan, and a tes
 
 ## Intake and access
 The assistant implemented owner-scoped submission and reads. The first HTTP acceptance run exposed a stale CSRF token in the test client. The client now obtains a fresh token for each write. Maven verification passed, and the packaged API passed validation, owner isolation and restart persistence checks. The candidate supplied the remote and explicitly approved public source with local-only app execution.
+
+## Officer lifecycle
+The API walkthrough uncovered a queue failure caused by reading fields directly from a transaction proxy. The assistant moved repository access behind service methods and reran both suites against the packaged server. Concurrent pickups yielded one success and one conflict. Owner-only replies, stale commands, reserve redaction, settlement, rejection and immutable decisions passed.
