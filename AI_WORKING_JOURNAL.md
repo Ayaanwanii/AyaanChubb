@@ -4,3 +4,6 @@ Entries describe this collaboration. Candidate review and sign-off belong to the
 
 ## Planning and foundation · 1 December 2026
 The candidate asked for the brief to be analyzed, a phased build plan, and a test gate before pushing. The assistant initially suggested .NET, then revised the recommendation to Java 21 and Spring Boot after checking the local toolchain. The candidate asked to proceed with the phased plan. The assistant selected file-backed H2 to preserve records across restarts without a separate database installation. The private push destination is being confirmed.
+
+## Intake and access
+The assistant implemented owner-scoped submission and reads. The first HTTP acceptance run exposed a stale CSRF token in the test client. The client now obtains a fresh token for each write. Maven verification passed, and the packaged API passed validation, owner isolation and restart persistence checks. The candidate supplied the remote and explicitly approved public source with local-only app execution.

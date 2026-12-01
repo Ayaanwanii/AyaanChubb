@@ -1,0 +1,115 @@
+"""Run after ./mvnw verify. Every run owns a temporary file database and API process."""
+import base64
+import concurrent.futures
+import http.cookiejar
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, build_opener, HTTPCookieProcessor
+
+ROOT = Path(__file__).resolve().parents[1]
+JAR = ROOT / 'backend/target/desk-0.0.1-SNAPSHOT.jar'
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+class Server:
+    def __init__(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.port = free_port()
+        self.base = f'http://127.0.0.1:{self.port}/api'
+        self.log = open(Path(self.directory.name) / 'server.log', 'w+')
+
+    def start(self):
+        self.process = subprocess.Popen(['java', '-jar', str(JAR), f'--server.port={self.port}',
+            '--desk.kafka.enabled=false'], cwd=self.directory.name, stdout=self.log, stderr=subprocess.STDOUT)
+        for _ in range(120):
+            try:
+                if build_opener().open(self.base + '/health', timeout=1).status == 200:
+                    return
+            except (URLError, TimeoutError):
+                pass
+            if self.process.poll() is not None:
+                break
+            time.sleep(.25)
+        self.log.seek(0)
+        raise RuntimeError(self.log.read()[-4000:])
+
+    def stop(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+            self.process.wait(timeout=15)
+
+    def close(self):
+        self.stop()
+        self.log.close()
+        self.directory.cleanup()
+
+class Client:
+    def __init__(self, base, user):
+        self.base = base
+        self.opener = build_opener(HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        auth = base64.b64encode(f'{user}:demo-{user}'.encode()).decode()
+        self.headers = {'Authorization': 'Basic ' + auth, 'Content-Type':'application/json'}
+
+    def call(self, method, path, data=None):
+        if method not in ('GET', 'HEAD'):
+            _, csrf = self.call('GET', '/csrf')
+            self.headers['X-XSRF-TOKEN'] = csrf['token']
+        body = json.dumps(data).encode() if data is not None else None
+        req = Request(self.base + path, data=body, method=method, headers=self.headers)
+        try:
+            response = self.opener.open(req, timeout=8)
+        except HTTPError as err:
+            response = err
+        with response:
+            raw = response.read()
+            return response.status, json.loads(raw) if raw else None
+
+    def expect(self, status, method, path, data=None):
+        actual, result = self.call(method, path, data)
+        if actual != status:
+            raise AssertionError((method, path, actual, result))
+        return result
+
+class ClaimsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = Server()
+        cls.server.start()
+        cls.addClassCleanup(cls.server.close)
+
+    def setUp(self):
+        self.alex, self.sam, self.mira, self.lee = [
+            Client(self.server.base, name) for name in ['alex','sam','mira','lee']]
+        self.form = dict(market='MY', kind='PROPERTY', amount=3000,
+            incidentDate='2025-05-01', description='Water damaged the kitchen wall.')
+
+    def test_intake(self):
+        self.assertEqual(6,len(self.alex.expect(200,'GET','/markets')))
+        claim = self.alex.expect(201,'POST','/claims',self.form)['claim']
+        path = '/claims/' + claim['id']
+        self.assertEqual('SUBMITTED',claim['status'])
+        self.alex.expect(400,'POST','/claims',dict(self.form,amount=-3))
+        self.sam.expect(404,'GET',path)
+        self.mira.expect(403,'POST','/claims',self.form)
+        self.alex.expect(403,'GET','/staff/claims')
+        before = self.alex.expect(200,'GET','/claims/mine')
+        self.alex.expect(400,'POST','/claims',dict(self.form,market='XX'))
+        self.assertEqual(before,self.alex.expect(200,'GET','/claims/mine'))
+        self.server.stop()
+        self.server.start()
+        detail = self.alex.expect(200,'GET',path)
+        self.assertEqual(claim,detail['claim'])
+        self.assertEqual(1,len(detail['timeline']))
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
