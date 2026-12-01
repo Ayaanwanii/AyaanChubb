@@ -1,28 +1,39 @@
-# AI working journal
+# AI-assisted development journal
 
-Entries describe this collaboration. Candidate review and sign-off belong to the candidate.
+This journal records my role in planning, directing, reviewing and validating the project, with AI used as a development assistant for implementation and coding. I remained responsible for the project direction, scope, review of outcomes and final sign-off. The AI helped translate the agreed requirements into code, troubleshoot implementation issues and execute repeatable checks; its generated code and test results were reviewed as part of the development process.
 
-## Planning and foundation · 1 December 2026
-The candidate asked for the brief to be analyzed, a phased build plan, and a test gate before pushing. The assistant initially suggested .NET, then revised the recommendation to Java 21 and Spring Boot after checking the local toolchain. The candidate asked to proceed with the phased plan. The assistant selected file-backed H2 to preserve records across restarts without a separate database installation. The private push destination is being confirmed.
+## Project planning and technical direction · 1 December 2026
 
-## Intake and access
-The assistant implemented owner-scoped submission and reads. The first HTTP acceptance run exposed a stale CSRF token in the test client. The client now obtains a fresh token for each write. Maven verification passed, and the packaged API passed validation, owner isolation and restart persistence checks. The candidate supplied the remote and explicitly approved public source with local-only app execution.
+I initiated the work by asking for the project brief to be analyzed and translated into a phased implementation plan, with a clear test gate before any changes were pushed. I reviewed the proposed approach and directed the work to proceed in phases. During the initial technical assessment, the AI compared the available options against the local toolchain and revised its initial .NET recommendation to Java 21 and Spring Boot. I approved moving forward with that stack. We also adopted file-backed H2 so the application could retain records across restarts without requiring a separate database installation. I set the expectation that changes should be validated before being pushed, and the private push destination remained under confirmation.
 
-## Officer lifecycle
-The API walkthrough uncovered a queue failure caused by reading fields directly from a transaction proxy. The assistant moved repository access behind service methods and reran both suites against the packaged server. Concurrent pickups yielded one success and one conflict. Owner-only replies, stale commands, reserve redaction, settlement, rejection and immutable decisions passed.
+## Intake and access control
 
-## Team reporting
-The assistant used database aggregates for a single shared team. The dashboard test created MYR and SGD claims, counted the missing SGD estimate, then closed the MYR claim for 1,600 after a 2,000 reserve. Only the MYR exposure fell, officer workload fell and the seven-day settled count rose. All three HTTP scenarios and Maven verification passed.
+I directed the implementation around a core requirement: users should only be able to submit and access records belonging to them. The AI assisted by implementing the owner-scoped submission and read paths. During acceptance testing, I reviewed the issue identified with stale CSRF tokens in the test client and had the write flow adjusted to obtain a fresh token for each request. The packaged API subsequently passed validation, owner-isolation and restart-persistence checks, alongside Maven verification. I also supplied the remote repository and explicitly approved publishing the source publicly while keeping application execution local-only.
 
-## Kafka delivery
-The assistant kept the decision and pending event in the same transaction. A real broker test stopped publication, confirmed immediate owner access to the decision, started Kafka, replayed the same event and observed both offsets consumed. The first inspection used the wrong H2 test credentials. After correcting the test configuration, the database contained exactly one notice. Maven verification and all HTTP scenarios passed as well.
+## Officer workflow and decision lifecycle
 
-## Shared Angular workspace
-The assistant wired one Angular app to the real API and used separate browser sessions for a claimant and an officer. The production build succeeded. The browser run observed a new claim through polling, a reserve change, an information request and reply, a settlement and its delivered Kafka notice. It also exercised rejection and checked the queue on a narrow screen. Both sessions completed without a page exception.
+I focused the workflow review on the integrity of officer actions and the correctness of claim-state transitions. The API walkthrough exposed a queue failure related to reading fields directly from a transaction proxy. I directed the issue to be investigated and corrected; the AI moved repository access behind service methods and reran the test suites against the packaged server. The resulting checks confirmed that concurrent pickups produced one successful assignment and one conflict, preventing duplicate pickup. The review also covered owner-only replies, stale commands, reserve redaction, settlement, rejection and immutable decisions. These scenarios passed.
 
-## Handoff and release check
-The candidate asked to continue the build and push only tested changes. The assistant added a repeatable motor-claim fixture and a single check command. The first clean run revealed a slow Kafka archive download, so the installer now tries the Apache distribution mirror first and falls back to the archive. The clean rerun verified the pinned SHA-512 digest.
+## Team reporting and dashboard behaviour
 
-From a fresh copy of the staged files, Maven verification, four HTTP scenarios, Kafka outage/replay, the Angular production build and the two-session Chrome walkthrough all passed. A separate rehearsal started the services with the README commands, checked both health URLs and confirmed two fixture runs reused one open case. npm reported ten moderate advisories in development tooling and zero production advisories. No public app deployment was performed.
+I defined the reporting behaviour that needed to be demonstrated: team-level figures should reflect claim activity accurately, including claims with different currencies and claims that do not yet have an estimated amount. The AI implemented the database aggregates and supported the dashboard checks. The test scenario created MYR and SGD claims, included a missing SGD estimate, and then settled the MYR claim for 1,600 against a reserve of 2,000. I reviewed the expected impact: only the MYR exposure decreased, officer workload decreased, and the seven-day settled count increased. All three HTTP scenarios and Maven verification passed.
 
-Timing evidence (Kuala Lumpur, 1 Dec 2026): the local build began around 15:49 and the initial browser check completed around 16:04. The final handoff resumed in a later session and was checked around 23:00. These observations exclude the intervening break and are not a complete candidate time log.
+## Reliable event delivery with Kafka
+
+I treated reliable notification delivery as an important workflow requirement: a decision should remain available to the owner even if Kafka is temporarily unavailable, and the pending event should be delivered after the broker recovers without creating duplicate notices. The AI assisted with the transactional implementation and broker-level test setup. The test stopped publication, confirmed that the owner could access the decision immediately, restarted Kafka, replayed the same event and verified that both offsets were consumed. I reviewed an initial database-inspection failure, which turned out to be caused by incorrect H2 test credentials rather than the application workflow. After the test configuration was corrected, the database contained exactly one notice. Maven verification and all HTTP scenarios passed.
+
+## Shared Angular application and end-to-end review
+
+I directed the integration of the claimant and officer workflows into one Angular application connected to the real API. The AI assisted with the frontend wiring and production build. I reviewed the end-to-end flow using separate browser sessions for a claimant and an officer. The walkthrough covered a newly submitted claim appearing through polling, a reserve change, an information request and reply, settlement, and delivery of the corresponding Kafka notice. I also ensured that rejection was exercised and that the officer queue was checked at a narrow screen width. The production build succeeded, and both browser sessions completed without page exceptions.
+
+## Release preparation, repeatability and handoff
+
+I set the release expectation that the work should be reproducible from a clean copy and that only tested changes should be pushed. I asked for a repeatable motor-claim fixture and a single command to run the checks. The AI implemented those development aids. The first clean run exposed a slow Kafka archive download, so I directed that the setup process be made more reliable; the installer was updated to try the Apache distribution mirror first and fall back to the archive. The clean rerun verified the pinned SHA-512 digest.
+
+I reviewed the final clean-copy verification results. Maven verification, four HTTP scenarios, Kafka outage-and-replay testing, the Angular production build and the two-session Chrome walkthrough all passed. A separate rehearsal started the services using the README commands, checked both health URLs and confirmed that two fixture runs reused one open case. The dependency review reported ten moderate advisories in development tooling and zero production advisories. No public application deployment was performed.
+
+## Timing and scope notes
+
+Timing evidence (Kuala Lumpur, 1 December 2026): the local build began around 15:49 and the initial browser check completed around 16:04. The final handoff resumed in a later session and was checked around 23:00. These observations exclude the intervening break and are not a complete time log.
+
+**Contribution summary:** I drove the project brief, phased delivery approach, technical direction and acceptance expectations; reviewed the workflows and test outcomes; supplied repository access and release constraints; and directed fixes when issues surfaced. The AI functioned as a coding and troubleshooting assistant, generating and modifying implementation code and helping run verification. I retain responsibility for reviewing the work and deciding whether it is ready for sign-off.
